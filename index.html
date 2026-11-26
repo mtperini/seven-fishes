@@ -161,7 +161,8 @@ textarea { resize: vertical; min-height: 60px; }
 .holly .leaf { fill: var(--green); }
 .holly .berry { fill: var(--red); }
 .holly .rule { stroke: var(--gold); stroke-width: 1; }
-.menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+@media (max-width: 980px) { .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .menu-col { display: flex; flex-direction: column; }
 .menu-col h3 { text-align: center; font-style: italic; color: var(--red); margin-bottom: 2px; }
 .menu-col .eyebrow { text-align: center; margin-bottom: 10px; }
@@ -172,7 +173,8 @@ textarea { resize: vertical; min-height: 60px; }
 .sugg .newfish { font-size: 0.72rem; color: var(--gold); font-weight: 600; letter-spacing: .04em; }
 .sugg .taken { font-size: 0.8rem; color: var(--green); font-weight: 600; white-space: nowrap; }
 .sugg.is-taken .name { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
-.menu-foot { text-align: center; color: var(--muted); font-size: 0.88rem; }
+.menu-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.sugg .taken { white-space: normal; font-weight: 500; }
 
 footer { text-align: center; font-family: var(--script); font-size: 2rem; color: var(--gold); }
 
@@ -288,8 +290,8 @@ footer .santa { width: 72px; height: 72px; }
   <section class="menu-card">
     <div class="card-hat" aria-hidden="true"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 30C11 13 24 4 39 10l4 9c-8-4-17-1-21 11z" fill="#d42a2a"/><path d="M5 30C11 13 24 4 39 10" fill="none" stroke="#a51d1d" stroke-width="1.2"/><rect x="2" y="27" width="26" height="8" rx="4" fill="#fbfaf6"/><circle cx="43" cy="19" r="5" fill="#fbfaf6"/></svg></div>
     <div class="menu-top">
-      <span class="script">the menu</span>
-      <h2>Christmas Eve</h2>
+      <span class="script">need ideas?</span>
+      <h2>Christmas Eve Ideas</h2>
       <svg class="holly" viewBox="0 0 120 28" aria-hidden="true">
         <line class="rule" x1="0" y1="14" x2="40" y2="14"/>
         <line class="rule" x1="80" y1="14" x2="120" y2="14"/>
@@ -299,10 +301,10 @@ footer .santa { width: 72px; height: 72px; }
         <circle class="berry" cx="63" cy="15" r="3.2"/>
         <circle class="berry" cx="60" cy="10.5" r="3.2"/>
       </svg>
-      <p>Tap Claim to take a dish. Every fish dish counts toward the seven, and more are welcome after that.</p>
+      <p>These are just ideas to get you started. Bring whatever you like, even if someone else is already bringing it. Tap an idea to fill in the form, then change anything you want.</p>
     </div>
     <div class="menu" id="menu"></div>
-    <p class="menu-foot">Not on the menu? Add your own dish in the form above. Extras are always welcome.</p>
+    <div class="menu-foot"><p>Have something else in mind? Anything goes.</p><button type="button" class="btn" id="ownIdea">Bring my own idea</button></div>
   </section>
 
   <footer><svg class="santa" viewBox="0 0 80 80" aria-hidden="true"><path d="M14 34C18 14 36 6 56 12l10 14c-12-6-30-4-40 10z" fill="#d42a2a"/><circle cx="67" cy="27" r="6" fill="#fbfaf6"/><circle cx="40" cy="42" r="15" fill="#f4c9a8"/><path d="M20 44c0 18 9 30 20 30s20-12 20-30c-4 6-12 8-20 8s-16-2-20-8z" fill="#fbfaf6"/><path d="M30 52c4-3 7-3 10 0 3-3 6-3 10 0-3 3-7 4-10 2-3 2-7 1-10-2z" fill="#e8e4da"/><circle cx="34" cy="41" r="1.8" fill="#1d2a22"/><circle cx="46" cy="41" r="1.8" fill="#1d2a22"/><circle cx="40" cy="47" r="3" fill="#e07a6a"/><rect x="12" y="30" width="56" height="9" rx="4.5" fill="#fbfaf6"/></svg><span>Happy Christmas Eve</span></footer>
@@ -341,7 +343,15 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxulQ4Z2WvdRtiR3Az1UUgg
     { dish: "Lobster mac and cheese", course: "Main", fish: ["Lobster"] },
     { dish: "Lobster tails", course: "Main", fish: ["Lobster"] },
     { dish: "Lobster ravioli in red sauce", course: "Main", fish: ["Lobster"] },
-    { dish: "Tuna and pasta", course: "Main", fish: ["Tuna"] }
+    { dish: "Tuna and pasta", course: "Main", fish: ["Tuna"] },
+    { dish: "Caesar salad", course: "Side", fish: [] },
+    { dish: "Garlic bread", course: "Side", fish: [] },
+    { dish: "Roasted vegetables", course: "Side", fish: [] },
+    { dish: "Christmas cookies", course: "Dessert", fish: [] },
+    { dish: "Cheesecake", course: "Dessert", fish: [] },
+    { dish: "Hot chocolate bar", course: "Drinks", fish: [] },
+    { dish: "Wine", course: "Drinks", fish: [] },
+    { dish: "Sparkling cider", course: "Drinks", fish: [] }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -563,24 +573,27 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxulQ4Z2WvdRtiR3Az1UUgg
   function renderMenu() {
     const menu = $("menu");
     menu.replaceChildren();
-    const taken = new Map();
-    signups.forEach((s) => taken.set(norm(s.dish), s.name || "Someone"));
-    [["Appetizer", "Appetizers"], ["Main", "Mains"]].forEach(([course, it]) => {
+    const bringing = new Map();
+    signups.forEach((s) => {
+      const k = norm(s.dish);
+      if (!bringing.has(k)) bringing.set(k, []);
+      bringing.get(k).push(s.name || "Someone");
+    });
+    [["Appetizers", ["Appetizer"]], ["Mains", ["Main"]], ["Sides, sweets and drinks", ["Side", "Dessert", "Drinks"]]].forEach(([title, courses]) => {
       const col = el("div", "menu-col");
-      col.appendChild(el("h3", null, it));
-      SUGGESTIONS.filter((x) => x.course === course).forEach((x) => {
-        const who = taken.get(norm(x.dish));
-        const row = el("div", "sugg" + (who ? " is-taken" : ""));
+      col.appendChild(el("h3", null, title));
+      SUGGESTIONS.filter((x) => courses.includes(x.course)).forEach((x) => {
+        const who = bringing.get(norm(x.dish));
+        const row = el("div", "sugg");
         const left = el("div", "left");
         left.appendChild(el("div", "name", x.dish));
-        left.appendChild(el("div", "fish", x.fish.join(", ")));
+        if (x.fish.length) left.appendChild(el("div", "fish", x.fish.join(", ")));
+        if (who) left.appendChild(el("div", "taken", who.join(", ") + (who.length === 1 ? " is" : " are") + " bringing this"));
         row.appendChild(left);
-        if (who) {
-          row.appendChild(el("span", "taken", who + " has it"));
-        } else if (canWrite) {
-          const b = el("button", "btn-ghost", "Claim");
+        if (canWrite) {
+          const b = el("button", "btn-ghost", who ? "Bring one too" : "Bring this");
           b.type = "button";
-          b.setAttribute("aria-label", "Claim " + x.dish);
+          b.setAttribute("aria-label", "Bring " + x.dish);
           b.addEventListener("click", () => prefill(x));
           row.appendChild(b);
         }
@@ -605,7 +618,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxulQ4Z2WvdRtiR3Az1UUgg
     $("form").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     const name = $("f-name");
     (name.value ? $("f-notes") : name).focus({ preventScroll: true });
-    msg("Add your name and tap Add to the table.");
+    msg("Change anything you like, then tap Add to the table.");
   }
 
   function startEdit(id) {
@@ -666,6 +679,14 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxulQ4Z2WvdRtiR3Az1UUgg
   }
 
   $("cancelBtn").addEventListener("click", () => { cancelEdit(); msg(""); });
+  $("ownIdea").addEventListener("click", () => {
+    cancelEdit(true);
+    $("f-dish").value = "";
+    setFish([]);
+    $("form").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    ($("f-name").value ? $("f-dish") : $("f-name")).focus({ preventScroll: true });
+    msg("Write in whatever you'd like to bring.");
+  });
 
   $("form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -708,6 +729,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxulQ4Z2WvdRtiR3Az1UUgg
   function applyWriteState() {
     $("readonlyNote").hidden = canWrite;
     $("form").querySelectorAll("input, select, textarea, button").forEach((n) => { n.disabled = !canWrite; });
+    $("ownIdea").hidden = !canWrite;
     renderAll();
   }
 
