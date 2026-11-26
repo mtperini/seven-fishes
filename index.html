@@ -200,7 +200,7 @@ footer { text-align: center; font-family: var(--script); font-size: 2rem; color:
         <span class="eyebrow">La Vigilia di Natale · Christmas Eve</span>
         <h1>La Festa dei <em>Sette Pesci</em></h1>
         <p class="sub">The Feast of the Seven Fishes</p>
-        <p class="lede">First we fill the seven fishes. After that, the table is open: more seafood, sides, dolci, and something to drink are all welcome. Add your name to a dish, and change it any time.</p>
+        <p class="lede">We need seven fish dishes on the table. Once those are covered, keep signing up: more seafood, sides, dolci, and something to drink are all welcome. Add your name to a dish, and change it any time.</p>
       </div>
       <div class="tracker" aria-live="polite">
         <div class="tracker-head">
@@ -208,7 +208,7 @@ footer { text-align: center; font-family: var(--script); font-size: 2rem; color:
           <span class="tracker-count" id="trackerCount">0 of 7</span>
         </div>
         <div class="slots" id="slots"></div>
-        <div class="tracker-msg" id="trackerMsg">Seven different fish needed. Claim one below.</div>
+        <div class="tracker-msg" id="trackerMsg">Seven fish dishes needed. Claim one below.</div>
         <div class="extras" id="extras" hidden></div>
       </div>
     </div>
@@ -247,7 +247,7 @@ footer { text-align: center; font-family: var(--script); font-size: 2rem; color:
         </select>
       </div>
       <div class="field">
-        <span class="label" id="fishLabel">Which fish? Tap all that apply. Dashed ones still need someone.</span>
+        <span class="label" id="fishLabel">Which fish? Tap all that apply. Leave blank for sides, desserts and drinks.</span>
         <div class="chips" id="fishChips" role="group" aria-labelledby="fishLabel"></div>
       </div>
       <div class="field">
@@ -275,7 +275,7 @@ footer { text-align: center; font-family: var(--script); font-size: 2rem; color:
         <circle class="berry" cx="63" cy="15" r="3.2"/>
         <circle class="berry" cx="60" cy="10.5" r="3.2"/>
       </svg>
-      <p>Tap Claim to take a dish. Dishes marked "new fish" help fill the seven.</p>
+      <p>Tap Claim to take a dish. Every fish dish counts toward the seven, and more are welcome after that.</p>
     </div>
     <div class="menu" id="menu"></div>
     <p class="menu-foot">Not on the menu? Add your own dish in the form above. Extras are always welcome.</p>
@@ -450,56 +450,41 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
     s.classList.toggle("warn", !!warn);
   }
 
-  // Fish covered, in the order they were first claimed
-  function coveredFish() {
-    const order = [];
-    signups.forEach((s) => (s.fish || []).forEach((f) => { if (f !== "Other fish" && FISH.includes(f) && !order.includes(f)) order.push(f); }));
-    return order;
-  }
-  // Which sign-up first brought each fish (for "new fish" tags)
-  function firstClaims() {
-    const map = new Map();
-    signups.forEach((s) => (s.fish || []).forEach((f) => { if (!map.has(f)) map.set(f, s.id); }));
-    return map;
-  }
+  // Fish dishes, in sign-up order. The first seven fill the seven slots.
+  function fishDishes() { return signups.filter((s) => (s.fish || []).length > 0); }
 
   function renderTracker() {
-    const covered = coveredFish();
-    const n = covered.length;
+    const dishes = fishDishes();
+    const n = dishes.length;
     [...slotsEl.children].forEach((slot, i) => {
       slot.classList.toggle("on", i < n);
-      slot.querySelector(".fname").textContent = i < n ? covered[i] : "?";
+      slot.querySelector(".fname").textContent = i < n ? (dishes[i].dish || "Fish dish") : "?";
     });
     $("trackerCount").textContent = Math.min(n, 7) + " of 7";
     const msg = $("trackerMsg");
     msg.replaceChildren();
     if (n >= 7) {
-      msg.appendChild(el("strong", null, "All seven fishes are covered. Bravi! "));
+      msg.appendChild(el("strong", null, "All seven fish dishes are covered. Bravi! "));
       msg.appendChild(document.createTextNode("Keep signing up: more seafood, sides, dolci and drinks are all welcome."));
     } else {
       const left = 7 - n;
-      msg.appendChild(el("strong", null, left + (left === 1 ? " more fish needed. " : " more fish needed. ")));
-      msg.appendChild(document.createTextNode(n ? "Pick a dish with a fish we don't have yet." : "Claim one from the menu below."));
+      msg.appendChild(el("strong", null, left + (left === 1 ? " more fish dish needed. " : " more fish dishes needed. ")));
+      msg.appendChild(document.createTextNode("Claim one from the menu below or add your own."));
     }
     const ex = $("extras");
-    if (n > 7) { ex.hidden = false; ex.textContent = "Bonus fish: " + covered.slice(7).join(", "); }
+    if (n > 7) { ex.hidden = false; ex.textContent = "Plus " + (n - 7) + " more fish " + (n - 7 === 1 ? "dish" : "dishes") + ": " + dishes.slice(7).map((d) => d.dish).join(", "); }
     else ex.hidden = true;
 
-    // Form hint + dashed chips for fish still needed
+    // Form hint
     const need = $("needNote");
     need.replaceChildren();
     if (n >= 7) {
-      need.appendChild(el("strong", null, "Seven fishes covered. "));
-      need.appendChild(document.createTextNode("Sign up for anything else you'd like to bring."));
+      need.appendChild(el("strong", null, "Seven fish dishes covered. "));
+      need.appendChild(document.createTextNode("Sign up for anything else you'd like to bring, fish or not."));
     } else {
-      need.appendChild(el("strong", null, (7 - n) + " fish still needed. "));
-      const open = FISH.filter((f) => f !== "Other fish" && !covered.includes(f));
-      need.appendChild(document.createTextNode("Not claimed yet: " + open.join(", ") + "."));
+      need.appendChild(el("strong", null, (7 - n) + (7 - n === 1 ? " fish dish" : " fish dishes") + " still needed. "));
+      need.appendChild(document.createTextNode("Anything else is welcome too."));
     }
-    chipsEl.querySelectorAll("label").forEach((lab) => {
-      const v = lab.querySelector("input").value;
-      lab.querySelector("span").classList.toggle("needed", n < 7 && v !== "Other fish" && !covered.includes(v));
-    });
   }
 
   function renderList() {
@@ -509,7 +494,7 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
       list.appendChild(el("div", "empty", loaded ? "Nobody has signed up yet. Be the first: claim a dish from the menu or add your own." : "The list is loading. Once it's up, sign-ups appear here by course."));
       return;
     }
-    const firsts = firstClaims();
+    const order = fishDishes().map((d) => d.id);
     COURSES.forEach((course) => {
       const rows = signups.filter((s) => (COURSES.includes(s.course) ? s.course : "Main") === course);
       if (!rows.length) return;
@@ -518,12 +503,12 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
       head.appendChild(el("span", "it", COURSE_LABEL[course][0]));
       head.appendChild(el("span", "eyebrow", COURSE_LABEL[course][1] + " · " + rows.length));
       group.appendChild(head);
-      rows.forEach((s) => group.appendChild(renderEntry(s, firsts)));
+      rows.forEach((s) => group.appendChild(renderEntry(s, order)));
       list.appendChild(group);
     });
   }
 
-  function renderEntry(s, firsts) {
+  function renderEntry(s, order) {
     const row = el("div", "entry" + (s.id === editingId ? " editing" : ""));
     row.appendChild(el("div", "dish", s.dish || "Untitled dish"));
     const actions = el("div", "actions");
@@ -540,10 +525,9 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
     row.appendChild(el("div", "who", "Portato da " + (s.name || "someone") + (mine.includes(s.id) ? " (you)" : "")));
     if (s.fish && s.fish.length) {
       const tags = el("div", "tags");
-      s.fish.forEach((f) => {
-        const isNew = f !== "Other fish" && firsts.get(f) === s.id;
-        tags.appendChild(el("span", "tag" + (isNew ? " new" : ""), f + (isNew ? " · new fish" : "")));
-      });
+      const pos = order.indexOf(s.id);
+      if (pos > -1 && pos < 7) tags.appendChild(el("span", "tag new", "Fish " + ["I", "II", "III", "IV", "V", "VI", "VII"][pos] + " of VII"));
+      s.fish.forEach((f) => tags.appendChild(el("span", "tag", f)));
       row.appendChild(tags);
     }
     if (s.notes) row.appendChild(el("div", "notes", s.notes));
@@ -555,7 +539,6 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
     menu.replaceChildren();
     const taken = new Map();
     signups.forEach((s) => taken.set(norm(s.dish), s.name || "Someone"));
-    const covered = coveredFish();
     [["Appetizer", "Antipasti", "Appetizers"], ["Main", "Primi e Secondi", "Mains"]].forEach(([course, it, en]) => {
       const col = el("div", "menu-col");
       col.appendChild(el("h3", null, it));
@@ -566,7 +549,6 @@ const API_URL = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
         const left = el("div", "left");
         left.appendChild(el("div", "name", x.dish));
         left.appendChild(el("div", "fish", x.fish.join(", ")));
-        if (!who && x.fish.some((f) => !covered.includes(f))) left.appendChild(el("div", "newfish", "NEW FISH"));
         row.appendChild(left);
         if (who) {
           row.appendChild(el("span", "taken", who + " has it"));
