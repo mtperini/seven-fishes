@@ -1,4 +1,8 @@
 /**
+ * @OnlyCurrentDoc
+ */
+
+/**
  * Seven Fishes sign-up backend.
  * Paste this into Extensions > Apps Script on the Google Sheet, then
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
